@@ -1,4 +1,5 @@
 -- Basic Settings
+
 vim.o.termguicolors = true    -- Enable true colors support
 
 -- Install Plugin Manager (packer.nvim)
@@ -35,14 +36,15 @@ require('packer').startup(function(use)
     -- Treesitter for syntax highlighting
     use {
         'nvim-treesitter/nvim-treesitter',
+        branch = 'main',
         run = ':TSUpdate',
         config = function()
-            require'nvim-treesitter.configs'.setup {
-                ensure_installed = { "zig" },  -- Include Zig
-                highlight = {
-                    enable = true,
-                },
-            }
+            require('nvim-treesitter').install({ "zig" })
+            vim.api.nvim_create_autocmd('FileType', {
+                callback = function()
+                    pcall(vim.treesitter.start)
+                end,
+            })
         end
     }
    
@@ -173,24 +175,34 @@ vim.g.loaded_node_provider = 0
 vim.g.loaded_python_provider = 0
 vim.g.loaded_python3_provider = 0
 
-local lspconfig = require('lspconfig')
+local lsp_on_attach = function(client, bufnr)
+  local opts = { noremap=true, silent=true }
 
-lspconfig.zls.setup{
-    cmd = { "zls" },
-}
-lspconfig.ts_ls.setup{}
-lspconfig.pylsp.setup{
-  on_attach = function(client, bufnr)
-    local opts = { noremap=true, silent=true }
-    
-    -- Key mappings for LSP
-    vim.api.nvim_buf_set_keymap(bufnr, 'n', 'gd', '<cmd>lua vim.lsp.buf.definition()<CR>', opts)
-    vim.api.nvim_buf_set_keymap(bufnr, 'n', 'K', '<cmd>lua vim.lsp.buf.hover()<CR>', opts)
+  -- Key mappings for LSP
+  vim.api.nvim_buf_set_keymap(bufnr, 'n', 'gd', '<cmd>lua vim.lsp.buf.definition()<CR>', opts)
+  vim.api.nvim_buf_set_keymap(bufnr, 'n', 'K', '<cmd>lua vim.lsp.buf.hover()<CR>', opts)
 
-    -- Cmd + Click for definition
-    vim.api.nvim_buf_set_keymap(bufnr, 'n', '<LeftMouse>', '<cmd>lua require("utils").cmd_click_definition()<CR>', { noremap = true, silent = true })
-  end,
-}
+  -- Cmd + Click for definition
+  vim.api.nvim_buf_set_keymap(bufnr, 'n', '<LeftMouse>', '<cmd>lua _G.cmd_click_definition()<CR>', { noremap = true, silent = true })
+end
+
+if vim.lsp.config then
+  -- Neovim 0.11+
+  vim.lsp.config('zls', {
+      cmd = { "zls" },
+  })
+  vim.lsp.config('ts_ls', {})
+  vim.lsp.config('pylsp', {
+    on_attach = lsp_on_attach,
+  })
+  vim.lsp.enable({ 'zls', 'ts_ls', 'pylsp' })
+else
+  -- Neovim 0.10 and older (nvim-lspconfig fallback)
+  local lspconfig = require('lspconfig')
+  lspconfig.zls.setup { cmd = { "zls" } }
+  lspconfig.ts_ls.setup {}
+  lspconfig.pylsp.setup { on_attach = lsp_on_attach }
+end
 
 -- Create utility function for Cmd + Click
 function _G.cmd_click_definition()
