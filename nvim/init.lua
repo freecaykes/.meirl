@@ -258,6 +258,7 @@ cmp.setup {
 
 require('telescope').setup({
   defaults = {
+    hidden = true,
     path_display = {
       shorten = {
         len = 3, exclude = {1, -1}
@@ -313,3 +314,4 @@ vim.o.tabstop = 4                 -- Number of spaces that a <Tab> in the file c
 
 
 -- nerdtree config
+vim.g.NERDTreeShowHidden = 1    -- Show hidden files/folders (toggle with 'I' in NERDTree)
